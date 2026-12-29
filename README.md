@@ -10,6 +10,8 @@ A 24-second film takes you down to the water at Lago di Braies in the Italian Do
 
 The original run used **Astra 6.3 in Persistent Mode** with 20 agents. The chat timer showed **44m 37s** for the film and walkable scene, **23 seconds** under the 45-minute limit.
 
+![Original Wildsee chat showing the prompt and the timer reading "Worked for 44m 37s"](references/video/original-chat.png)
+
 [@RezAIT00 posted the original prompt on X](https://x.com/RezAIT00/status/2137700827225632794). This is the version used for Wildsee.
 
 > Spawn 20 Astra 6.3 agents all on fast
