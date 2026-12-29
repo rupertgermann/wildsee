@@ -1,0 +1,8 @@
+node_modules/
+dist/
+renders/
+Wildsee/
+Wildsee-source.zip
+references/*
+!references/video/
+.DS_Store

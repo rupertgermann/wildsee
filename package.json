@@ -1,0 +1,23 @@
+{
+  "name": "wildsee",
+  "version": "1.0.0",
+  "description": "An interactive Three.js lakeshore in the Italian Dolomites",
+  "scripts": {
+    "dev": "vite --host 127.0.0.1 --port 5187 --strictPort",
+    "build": "vite build --base=./",
+    "preview": "vite preview --host 127.0.0.1 --port 4187 --strictPort",
+    "capture": "node tools/capture.mjs",
+    "standalone": "npm run build && node tools/standalone.mjs",
+    "test:walk": "node tools/walk.mjs",
+    "test:watch": "node tools/watch.mjs"
+  },
+  "type": "module",
+  "dependencies": {
+    "three": "^0.188.0"
+  },
+  "private": true,
+  "devDependencies": {
+    "playwright": "^1.66.1",
+    "vite": "^8.4.6"
+  }
+}
