@@ -4,9 +4,9 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#101815">
-  <meta name="description" content="Watch a 24-second film of Lago di Braies, then take the camera and walk the shore in Three.js.">
+  <meta name="description" content="Watch a 24-second film of Lago di Braies, then walk along the shore and swim in the lake in this interactive Three.js scene.">
   <meta property="og:title" content="Wildsee · Dolomites">
-  <meta property="og:description" content="Watch the 4K film, then step into the scene and walk the shore.">
+  <meta property="og:description" content="Watch the 4K film, then walk the shore and swim out into the lake.">
   <meta property="og:image" content="https://rupertgermann.github.io/wildsee/Wildsee.jpg">
   <meta property="og:image:alt" content="Sunlit peaks reflected in Lago di Braies above a rocky shore">
   <meta name="twitter:card" content="summary_large_image">
@@ -16,7 +16,7 @@
 </head>
 <body>
   <main>
-    <canvas aria-label="Walkable lakeshore in the Dolomites" tabindex="0"></canvas>
+    <canvas aria-label="Walk and swim at Lago di Braies in the Dolomites" tabindex="0"></canvas>
     <video id="film" playsinline muted hidden></video>
     <div id="screening" hidden>
       <button id="watch"><svg width="12" height="14" viewBox="0 0 12 14" fill="currentColor"><path d="M1 1L11 7L1 13Z"/></svg>Watch in 4K <span>24 s</span></button>
@@ -42,13 +42,14 @@
       <button id="full" aria-label="Toggle fullscreen"><svg width="16" height="16" viewBox="0 0 16 16" stroke="currentColor" fill="none" stroke-width="1.5"><path d="M1 6V1h5m4 0h5v5m0 4v5h-5m-4 0H1v-5"/></svg></button>
     </div>
     <aside id="guide" hidden>
-      <strong>Walk the shore</strong>
+      <strong>Walk and swim</strong>
+      <p>Wade into the lake to start swimming. You'll find your footing again in the shallows.</p>
       <p class="desktop-guide">Click to look around or drag the view.<br>Press Esc to release the mouse.</p>
-      <p class="touch-guide">Drag on the left half to walk and on the right half to look around. Use both thumbs to steer as you walk. Tap the scene to bring back the controls.</p>
+      <p class="touch-guide">Drag on the left to move and on the right to look around. Use both thumbs to steer. Tap the scene to bring back the controls.</p>
       <dl>
         <dt>Move</dt><dd>W A S D</dd>
         <dt>Look</dt><dd>Mouse or arrows</dd>
-        <dt>Run</dt><dd>Shift</dd>
+        <dt>Run or swim faster</dt><dd>Shift</dd>
         <dt>Crouch</dt><dd>C</dd>
         <dt>Zoom</dt><dd>Scroll</dd>
         <dt>Play film / walk</dt><dd>Space</dd>
@@ -59,7 +60,7 @@
       </dl>
       <a id="credits" href="./credits.html" target="_blank" rel="noopener">Scene credits ↗</a>
     </aside>
-    <div id="hint" hidden>Click to look around &nbsp; · &nbsp; WASD to walk</div>
+    <div id="hint" hidden>Click to look around &nbsp; · &nbsp; WASD to walk or swim</div>
   </main>
   <script type="module" src="/src/main.js"></script>
 </body>

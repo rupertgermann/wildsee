@@ -1,13 +1,15 @@
 import * as THREE from 'three';
 
-const { clamp, damp } = THREE.MathUtils;
+const { clamp, damp, lerp, smoothstep } = THREE.MathUtils;
+const standingEye = 1.58, swimmingEye = .2;
+const swimDepth = standingEye - swimmingEye;
 const walkKeys = new Set([
   'KeyW', 'KeyA', 'KeyS', 'KeyD', 'ShiftLeft', 'ShiftRight', 'KeyC',
   'ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown',
 ]);
 
 export function controls(ctx) {
-  const { camera, renderer, shore, height } = ctx;
+  const { camera, renderer, height, waterLevel, waterHeight } = ctx;
   const canvas = renderer.domElement;
   const doc = canvas.ownerDocument;
   const win = doc.defaultView;
@@ -143,7 +145,7 @@ export function controls(ctx) {
 
   function constrain(point) {
     point.x = clamp(point.x, -24, 24);
-    point.y = clamp(point.y, shore(point.x) - 1, 16);
+    point.y = clamp(point.y, -40, 16);
   }
 
   function move(dt) {
@@ -172,8 +174,8 @@ export function controls(ctx) {
     // Keep the last clear position if wedged between overlapping obstacles.
   }
 
-  function update(dt) {
-    if (!listeners || !(dt > 0)) return;
+  function update(dt, time) {
+    if (!listeners || !(dt > 0)) return 0;
     dt = Math.min(dt, 0.08);
     const yaw = keys.has('ArrowLeft') - keys.has('ArrowRight');
     const pitch = keys.has('ArrowUp') - keys.has('ArrowDown');
@@ -183,23 +185,33 @@ export function controls(ctx) {
     const right = keys.has('KeyD') - keys.has('KeyA') + stick.x;
     const crouch = keys.has('KeyC');
     const run = keys.has('ShiftLeft') || keys.has('ShiftRight');
-    const speed = (crouch ? 1.15 : run ? 4.4 : 2.25) / Math.max(1, Math.hypot(forward, right));
+    const depth = waterLevel - height(position.x, position.z);
+    const immersion = smoothstep(depth, 0, swimDepth);
+    const pace = lerp(crouch ? 1.15 : run ? 4.4 : 2.25, run ? 1.65 : 1.08, immersion);
+    const speed = pace / Math.max(1, Math.hypot(forward, right));
+    const response = lerp(13, 5, immersion);
     const sin = Math.sin(angles.y);
     const cos = Math.cos(angles.y);
-    velocity.x = damp(velocity.x, speed * (right * cos - forward * sin), 13, dt);
-    velocity.y = damp(velocity.y, speed * (-forward * cos - right * sin), 13, dt);
+    velocity.x = damp(velocity.x, speed * (right * cos - forward * sin), response, dt);
+    velocity.y = damp(velocity.y, speed * (-forward * cos - right * sin), response, dt);
     move(dt);
 
-    const floor = Math.max(height(position.x, position.z), ctx.waterLevel - 0.32);
+    const floor = height(position.x, position.z);
+    // Follow the lake bed until buoyancy takes over, even when crouching.
+    const standing = floor + (crouch ? 0.86 : standingEye);
+    const eye = floor < waterLevel
+      ? Math.max(standing, waterHeight(position.x, position.z, time) + swimmingEye)
+      : standing;
     // Let a low or telephoto shot ease back to eye level while retaining input.
     transition = Math.min(1, transition + dt / .66);
-    const ease = .09 + .91 * THREE.MathUtils.smoothstep(transition, 0, 1);
-    position.y = damp(position.y, floor + (crouch ? 0.86 : 1.58), 12 * ease, dt);
+    const ease = .09 + .91 * smoothstep(transition, 0, 1);
+    position.y = damp(position.y, eye, 12 * ease, dt);
     if (camera.fov !== targetFov) {
       camera.fov = damp(camera.fov, targetFov, 15 * ease, dt);
       if (Math.abs(camera.fov - targetFov) < 0.001) camera.fov = targetFov;
       camera.updateProjectionMatrix();
     }
+    return smoothstep(waterLevel - floor, 1, swimDepth);
   }
 
   return { enable, disable, update };

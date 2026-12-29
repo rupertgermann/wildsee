@@ -39,7 +39,7 @@ const resolve=url=>{
 }
 THREE.DefaultLoadingManager.setURLModifier(resolve)
 $('#credits').href=resolve('/credits.html')
-if(touch)hint.textContent='Drag left side to walk · Right side to look'
+if(touch)hint.textContent='Drag on the left to walk or swim · Right to look'
 $('#full').hidden=!document.fullscreenEnabled
 if(!window.lakeAsset&&!capture){
   $('#film').poster='./Wildsee.jpg'
@@ -216,6 +216,7 @@ async function start(){
   }
   function home(){
     walk.disable()
+    for(const wake of wakes.slice(1))wake.z=-10
     establish(camera)
     toggle(false)
   }
@@ -268,11 +269,11 @@ async function start(){
     }
   })
   let last=performance.now()
-  const foot=new THREE.Vector3()
+  const contact=new THREE.Vector3(),up=new THREE.Vector3(0,1,0)
   function explore(dt){
     const p=camera.position
     const x=p.x,z=p.z
-    walk.update(dt)
+    const swim=walk.update(dt,now)
     const travel=Math.hypot(p.x-x,p.z-z)
     const bank=p.z-shore(p.x)
     const distance=THREE.MathUtils.smoothstep(bank,0,15)
@@ -280,16 +281,17 @@ async function start(){
     if(Math.abs(volume-track.volume)>.0001)track.volume=volume
     if(travel<.001||travel>4.5*dt)return
     const speed=travel/dt
-    stride+=travel/(.49+.195*Math.min(4.4,speed))
+    stride+=travel/THREE.MathUtils.lerp(.49+.195*Math.min(4.4,speed),1.12,swim)
     const entering=bank<.025 && z-shore(x)>=.025
     if(stride<1&&!entering)return
     stride=entering?0:stride-1
     const side=step%2?1:-1
     step++
-    if(!track.paused)steps.play(bank,speed,side)
+    if(!track.paused)steps.play(bank,speed,side,swim)
     if(bank<.025){
-      foot.set(side*.13,0,-.17).applyQuaternion(camera.quaternion)
-      wakes[1+(step%5)].set(p.x+foot.x,p.z+foot.z,now,.095)
+      // Hands reach farther out than feet. Looking down shouldn't move the stroke.
+      contact.set(side*(.13+.16*swim),0,-.17-.48*swim).applyAxisAngle(up,camera.rotation.y)
+      wakes[1+(step%5)].set(p.x+contact.x,p.z+contact.z,now,.095+.105*swim)
     }
   }
   function frame(ts){

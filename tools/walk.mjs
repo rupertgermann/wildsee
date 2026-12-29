@@ -46,7 +46,8 @@ try{
  const screenshot=name=>page.screenshot({path:'renders/'+(process.env.PREFIX||'walk')+'-'+name+'.jpg',quality:94})
  const state=()=>page.evaluate(()=>{
    const {ctx,track,playing}=window.wildsee,c=ctx.camera,p=c.position
-   return {x:p.x,y:p.y,z:p.z,yaw:c.rotation.y,fov:c.fov,above:p.y-ctx.height(p.x,p.z),water:p.z-ctx.shore(p.x),ripples:ctx.wakes.slice(1).filter(w=>w.z>=0).length,locked:!!document.pointerLockElement,sound:!track.paused,playing,calls:ctx.renderer.info.render.calls}
+   const bed=ctx.height(p.x,p.z)
+   return {x:p.x,y:p.y,z:p.z,yaw:c.rotation.y,fov:c.fov,above:p.y-bed,water:p.z-ctx.shore(p.x),depth:ctx.waterLevel-bed,locked:!!document.pointerLockElement,sound:!track.paused,playing,calls:ctx.renderer.info.render.calls}
  })
  const hold=async(key,ms)=>{await page.keyboard.down(key);await page.waitForTimeout(ms);await page.keyboard.up(key)}
  const first=await state()
@@ -105,18 +106,72 @@ try{
  await page.keyboard.press('r')
  await page.keyboard.press('m')
  assert((await state()).sound)
+ // Wake slots rotate. Compare their timestamps and project onto camera right
+ // to check alternating sides even when walking at an angle to the shore.
+ const ripples=()=>page.evaluate(()=>{
+   const {camera,wakes}=window.wildsee.ctx
+   const p=camera.position,right=camera.matrixWorld.elements
+   return wakes.slice(1).filter(w=>w.z>=0&&w.w>0).sort((a,b)=>a.z-b.z)
+     .map(w=>({time:w.z,side:(w.x-p.x)*right[0]+(w.y-p.z)*right[2]}))
+ })
+ assert.equal((await ripples()).length,0)
  await page.keyboard.down('Shift')
- await hold('w',1830)
+ await page.keyboard.down('w')
+ await page.waitForFunction(()=>{
+   const {camera,shore}=window.wildsee.ctx,p=camera.position
+   return p.z-shore(p.x)<-2
+ })
+ const wading=await state()
+ console.log('Wading',wading)
+ assert(wading.depth>0&&wading.depth<1.6&&wading.y>.2)
+ assert((await ripples()).length>0)
+ await page.waitForFunction(()=>{
+   const {camera,height,waterLevel}=window.wildsee.ctx,p=camera.position
+   return waterLevel-height(p.x,p.z)>1.6&&Math.abs(p.y-waterLevel-.2)<.06
+ })
+ // Count only strokes made after both feet have left the lake bed.
+ const lastStep=(await ripples()).at(-1).time
+ await page.waitForFunction(time=>window.wildsee.ctx.wakes.slice(1).filter(w=>w.z>time).length>=3,lastStep)
+ await page.keyboard.up('w')
  await page.keyboard.up('Shift')
- await page.waitForTimeout(420)
- const edge=await state()
- console.log('Wading',edge)
- assert(edge.water>=-1.0001)
- assert(edge.water<-.1 && edge.ripples>0)
+ const swimming=await state()
+ console.log('Swimming',swimming)
+ const fresh=(await ripples()).filter(w=>w.time>lastStep).slice(-3)
+ assert(fresh.length===3&&fresh.every((w,i)=>Math.abs(w.side)>.2&&(!i||w.side*fresh[i-1].side<0)),JSON.stringify(fresh))
  const heard=await page.evaluate(()=>window.steps)
  console.log('Steps by surface',heard)
  assert([0,1,2].every(i=>heard.includes(i)))
  await screenshot('water')
+ // Let the last stroke coast to a stop before checking for phantom steps.
+ await page.waitForFunction(async()=>{
+   const p=window.wildsee.ctx.camera.position
+   const {x,z}=p
+   await new Promise(requestAnimationFrame)
+   return Math.hypot(p.x-x,p.z-z)<.001
+ })
+ const resting=await page.evaluate(()=>window.steps.length)
+ await page.keyboard.down('c')
+ const minimum=await page.evaluate(async()=>{
+   const {camera,waterLevel}=window.wildsee.ctx
+   const until=performance.now()+700
+   let lowest=Infinity
+   do{
+     await new Promise(requestAnimationFrame)
+     lowest=Math.min(lowest,camera.position.y-waterLevel)
+   }while(performance.now()<until)
+   return lowest
+ })
+ assert(minimum>0,'C submerged the swimming camera')
+ await page.keyboard.up('c')
+ assert.equal(await page.evaluate(()=>window.steps.length),resting)
+ await page.keyboard.down('Shift')
+ await page.keyboard.down('s')
+ await page.waitForFunction(()=>{
+   const {camera,shore,height}=window.wildsee.ctx,p=camera.position
+   return p.z-shore(p.x)>.5&&Math.abs(p.y-height(p.x,p.z)-1.58)<.1
+ })
+ await page.keyboard.up('s')
+ await page.keyboard.up('Shift')
  await page.setViewportSize({width:1280,height:720})
  await page.mouse.move(600,280)
  assert(!filmRequested,'The walk should load without downloading the film')
