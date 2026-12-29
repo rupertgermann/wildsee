@@ -6,7 +6,18 @@ A 24-second film takes you down to the water at Lago di Braies in the Italian Do
 
 [![Sunlit peaks reflected in Lago di Braies, seen from the stony shore](references/video/Wildsee.jpg)](https://rupertgermann.github.io/wildsee/)
 
-**Original prompt by [@RezAIT00 on X](https://x.com/RezAIT00/status/2137700827225632794).** Read [the prompt used to build Wildsee](PROMPT.md) and the [notes from studying real lake footage](references/video/README.md).
+## The 45-minute challenge
+
+The original run used **Astra 6.3 in Persistent Mode** with 20 agents. The chat timer showed **44m 37s** for the film and walkable scene, **23 seconds** under the 45-minute limit.
+
+[@RezAIT00 posted the original prompt on X](https://x.com/RezAIT00/status/2137700827225632794). This is the version used for Wildsee.
+
+> Spawn 20 Astra 6.3 agents all on fast
+>
+> You have 45 minutes to generate, in three js, the most photorealistic scene you possibly can. Think about all the little details, the lighting, everything, the water, nature, insects, reflections everything. Study real videos. It needs to look so real that someone say “what the fuck that’s not a video?” Go.\
+> and when the video is done. i want to open the scene in my browser and walk around in it.
+
+[Build notes](PROMPT.md#build-notes) · [What we learned from two lake videos](references/video/README.md)
 
 ## Walk the shore
 

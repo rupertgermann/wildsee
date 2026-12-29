@@ -11,6 +11,8 @@ and when the video is done. i want to open the scene in my browser and walk arou
 
 ## Build notes
 
-The original 45-minute run used 20 Astra 6.3 agents. The available setting was low reasoning effort. A separate Fast switch was unavailable.
+The original run used Astra 6.3 in Persistent Mode with 20 agents. The chat recorded 44m 37s, leaving 23 seconds of the 45-minute limit.
+
+The prompt asked for Fast. The agents ran with low reasoning effort because a separate Fast switch was unavailable.
 
 The scene is set at Lago di Braies. The [motion study](references/video/README.md) records observations from two real videos. The [film and walkthrough](https://rupertgermann.github.io/wildsee/) share a camera path, so you can start walking from any shot.
