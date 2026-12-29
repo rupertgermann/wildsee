@@ -21,9 +21,9 @@ The original run used **Astra 6.3 in Persistent Mode** with 20 agents. The chat 
 
 [Build notes](PROMPT.md#build-notes) · [What we learned from two lake videos](references/video/README.md)
 
-## Walk the shore
+## Walk and swim
 
-You can explore 48 metres of shoreline, the woods behind it and the first metre of shallows. Walk straight towards the water and look down for minnows. Crouch and zoom in to see light moving across the stones.
+Walk straight into the lake. Look down in the shallows to see minnows and light moving across the stones. Keep going and you'll start swimming as the lake bed drops away. Turn around for a view of the forest from the water, then swim back to walk ashore. You can explore 48 metres of shoreline, the woods behind it and about 40 metres of open water.
 
 Use a browser with WebGL 2 and hardware acceleration. [Walk now](https://rupertgermann.github.io/wildsee/?walk) skips the opening choice and leaves the film unloaded. For slower GPUs, try [lower detail](https://rupertgermann.github.io/wildsee/?walk&quality=low).
 
@@ -31,9 +31,10 @@ On a touchscreen, drag and hold on the left half to move. Drag on the right half
 
 | Desktop controls | Action |
 | --- | --- |
-| W A S D | Walk |
+| W A S D | Walk, wade or swim |
 | Mouse or arrow keys | Look around. Click to capture the mouse, press Esc to release it, or drag to turn. |
-| Shift / C | Hold to run / crouch |
+| Shift | Run or swim faster |
+| C | Crouch while standing |
 | Scroll | Zoom |
 | Space | Play the film or start walking at the current shot |
 | M | Toggle sound |
@@ -43,6 +44,8 @@ On a touchscreen, drag and hold on the left half to move. Drag on the right half
 | ? | Open the guide and credits |
 
 ## Downloads
+
+The original v1.0.0 downloads let you walk along the shore. To swim offline, build the latest [standalone scene](#run-locally).
 
 | File | What to open |
 | --- | --- |
@@ -54,7 +57,7 @@ On a touchscreen, drag and hold on the left half to move. Drag on the right half
 
 The camera follows [one path](src/camera.js) for the film and the live scene. During playback the scene follows the video clock. Over the last half-second, the film fades out to reveal the same view in WebGL. The controls then ease the camera up to eye level.
 
-Three.js draws the near shore, plants, rocks, wildlife and water. A mirrored camera supplies the reflections. The [water shader](src/water.js) uses depth and colour to bend the view of gravel and fish beneath the surface. The same waves move the waterline and floating leaves. Fish and footsteps add expanding ripples.
+Three.js draws the near shore, plants, rocks, wildlife and water. A mirrored camera supplies the reflections. The [water shader](src/water.js) uses depth and colour to bend the view of gravel and fish beneath the surface. The same waves move the waterline, floating leaves and the swimmer's viewpoint. Fish, footsteps and swimming strokes leave expanding ripples.
 
 The film uses higher resolution textures and denser rock meshes. Each output frame combines 16 renders at different instants and subpixel offsets. The slow-motion dragonfly shot uses 40.
 

@@ -10,13 +10,18 @@ const swell = [
   [ 0.58, 4.65, 4.73, 0.0018],
 ];
 
+function waveStrength(x, z) {
+  const { smoothstep } = THREE.MathUtils;
+  return (1 - smoothstep(-z, 40, 50)) * (1 - smoothstep(z, 3, 14))
+       * (1 - smoothstep(Math.abs(x), 30, 40));
+}
+
 function waveHeight(x, z, t) {
   let h = 0;
   for (const [kx, kz, w, amplitude] of swell) {
     h += amplitude * Math.sin(kx * x + kz * z - w * t);
   }
-  return h * (1 - THREE.MathUtils.smoothstep(Math.abs(z), 3, 14))
-           * (1 - THREE.MathUtils.smoothstep(Math.abs(x), 30, 40));
+  return h * waveStrength(x, z);
 }
 
 // Two independent periodic normal fields, each the analytic gradient of a
@@ -57,24 +62,29 @@ function waveNormals(random) {
   return map;
 }
 
-// Spend vertices only on the shallow shelf. Reflector uses local +Z as up.
+// Keep fine rows on the shallow shelf and coarser waves out past the swimmer.
+// Reflector uses local +Z as up.
 function lakeGeometry({ height, waterLevel, quality }) {
   const low = quality === 'low';
   const nx = low ? 100 : 180;
-  const nz = low ? 140 : 240;
+  const shelf = low ? 140 : 240;
+  const open = low ? 90 : 144;
+  const nz = shelf + open;
   const plane = new THREE.PlaneGeometry(1, 1, nx + 2, nz + 2);
   const position = plane.attributes.position;
-  const depth = new Float32Array(position.count);
+  const profile = new THREE.BufferAttribute(new Float32Array(position.count * 2), 2);
   for (let j = 0; j <= nz + 2; j++) {
-    const z = j === 0 ? -2400 : j === nz + 2 ? 2400 : ((j - 1) / nz - 0.5) * 28;
+    const row = j - 1 - open;
+    const z = j === 0 ? -2400 : j === nz + 2 ? 2400 : -14 + row * (row < 0 ? 36 / open : 28 / shelf);
     for (let i = 0; i <= nx + 2; i++) {
       const x = i === 0 ? -2400 : i === nx + 2 ? 2400 : ((i - 1) / nx - 0.5) * 80;
       const index = j * (nx + 3) + i;
       position.setXYZ(index, x, -z, 0);
-      depth[index] = Math.abs(x) > 40 || Math.abs(z) > 14 ? 8 : waterLevel - height(x, z);
+      const depth = Math.abs(x) > 40 || Math.abs(z) > 14 ? 8 : waterLevel - height(x, z);
+      profile.setXY(index, depth, waveStrength(x, z));
     }
   }
-  plane.setAttribute('bedDepth', new THREE.BufferAttribute(depth, 1));
+  plane.setAttribute('profile', profile);
   return plane;
 }
 
@@ -101,7 +111,7 @@ const shader = {
     uniform mat4 textureMatrix;
     uniform vec4 waves[4];
     uniform float time;
-    attribute float bedDepth;
+    attribute vec2 profile;
     varying vec3 worldPos;
     varying vec3 surface;
     varying vec4 mirrorCoord;
@@ -114,8 +124,8 @@ const shader = {
         float phase = dot(w.xy, p) - w.z * time;
         wave += w.w * vec3(sin(phase), cos(phase) * w.xy);
       }
-      wave *= (1. - smoothstep(3., 14., abs(p.y))) * (1. - smoothstep(30., 40., abs(p.x)));
-      surface = vec3(bedDepth + wave.x, wave.yz);
+      wave *= profile.y;
+      surface = vec3(profile.x + wave.x, wave.yz);
       vec4 local = vec4(position.xy, wave.x, 1.);
       mirrorCoord = textureMatrix * local;
       worldPos = (modelMatrix * local).xyz;
@@ -165,6 +175,7 @@ const shader = {
       vec2 broad = texture2D(waveMap,p/43.4-vec2(.007,.019)*time).br-.5;
       vec2 swell = texture2D(waveMap,p/89.1-vec2(-.003,.014)*time).ga-.5;
       slope += (.045*broad+.019*swell)*smoothstep(4.,24.,distanceToEye);
+      float churn = 0.;
       if(distanceToEye<38.){
         for(int i=0;i<6;i++){
           vec4 wake=wakes[i];
@@ -172,6 +183,12 @@ const shader = {
           if(age<0.||age>2.8)continue;
           vec2 offset=p-wake.xy;
           float d=length(offset);
+          // A stroke entrains air inside the spreading ring. The bubbles
+          // disperse near the point of entry as the crest moves past them.
+          if(wake.w>.1 && age<1.4 && d<.8){
+            float air=smoothstep(.1,.2,wake.w)*smoothstep(.0,.08,age)*(1.-smoothstep(.13,1.4,age));
+            churn+=air*exp(-d*d/(.012+.085*age));
+          }
           float drift=(i==0?.37:.69)*age;
           float wave=d-drift;
           if(abs(wave)>.39)continue;
@@ -246,6 +263,23 @@ const shader = {
         float absorb = 1. - exp(-1.5 * depth / max(.07, V.y - .12));
         alpha = fresnel + (1. - fresnel) * absorb;
         volume *= absorb;
+      }
+      if(distanceToEye<1.6 && depth>.6){
+        // A little drifting pollen gives the eye a reference looking straight
+        // down. Use the existing noise texture to scatter glints at millimetre scale.
+        float nearField=(1.-smoothstep(.6,1.6,distanceToEye))*smoothstep(.6,1.3,depth);
+        vec2 drift=p-vec2(.016,.011)*time;
+        vec2 eddy=textureLod(waveMap,drift/1.4-.012*time,0.).ba-.5;
+        vec2 cell=56.*(drift+.016*eddy);
+        vec4 seed=fract(texelFetch(waveMap,ivec2(floor(cell))&255,0)*37.);
+        vec2 spot=(fract(cell)-.2-.6*seed.xy)/(.033+.12*seed.w*seed.w);
+        float r=length(spot);
+        float pollen=smoothstep(.94,1.,seed.z)*(1.-smoothstep(.2,.8,r));
+        float rim=smoothstep(.44,.8,r)*(1.-smoothstep(.8,1.,r));
+        float glint=1.-smoothstep(.05,.46,length(spot+vec2(.31,.38)));
+        float bubbles=churn*(.035+(.64*rim+glint)*smoothstep(.35,.96,seed.z));
+        volume*=1.+nearField*(.18*dot(refract(-V,N,.75),-sunDirection)+.26*eddy.y);
+        volume+=nearField*(.4+.6*sunlit)*(vec3(.11,.087,.042)*pollen + vec3(.24,.34,.36)*bubbles);
       }
       water += (1. - fresnel) * volume;
       gl_FragColor = vec4(water / max(.001, alpha), alpha);

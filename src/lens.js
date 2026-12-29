@@ -149,7 +149,8 @@ export function lens(ctx){
         for(int i=0;i<9;i++){
           vec2 offset=vec2(i%3-1,i/3-1);
           float z=textureLod(depthMap,vec2(.5)+offset*.012,0.).r;
-          float f=clamp((planes.y-z*(planes.y-planes.x))/(planes.x*planes.y),.04,2.4);
+          // A swimmer can look straight down at the surface from 20 cm.
+          float f=clamp((planes.y-z*(planes.y-planes.x))/(planes.x*planes.y),.04,5.25);
           sum+=f;
           furthest=min(furthest,f);
           closest=max(closest,f);

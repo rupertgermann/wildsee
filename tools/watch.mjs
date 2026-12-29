@@ -63,9 +63,14 @@ try {
   assert(Math.abs(standing.x-3.98)<.03&&Math.abs(standing.z-.97)<.03)
   await screenshot('live')
   await page.keyboard.down('w')
-  await page.waitForTimeout(440)
+  await page.waitForFunction(()=>{
+    const {camera,waterLevel,height}=window.wildsee.ctx,p=camera.position
+    return waterLevel-height(p.x,p.z)>1.6 && p.y<waterLevel+.26
+  })
   await page.keyboard.up('w')
-  assert((await state()).z<standing.z-.27)
+  const swimmer=await state()
+  assert(swimmer.y>.14 && swimmer.z<standing.z-4)
+  await screenshot('swim')
   await page.keyboard.press('Space')
   await page.waitForFunction(()=>document.querySelector('#film').currentTime>.1&&window.wildsee.playing)
   await page.evaluate(()=>{document.querySelector('#film').currentTime=8.5})
